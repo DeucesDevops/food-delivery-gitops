@@ -1,0 +1,5 @@
+apiVersion: v2
+name: service
+description: One chart for every food delivery service. Each service is just a values file in apps/<env>/.
+type: application
+version: 1.0.0

@@ -1,0 +1,61 @@
+prometheus:
+  prometheusSpec:
+    # Pick up every ServiceMonitor and rule, not only ones labelled for this release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    retention: 7d
+    resources:
+      requests: { cpu: 200m, memory: 1Gi }
+      limits: { memory: 2Gi }
+
+grafana:
+  admin:
+    existingSecret: grafana-admin # created by monitoring-config from Secrets Manager
+    userKey: username
+    passwordKey: password
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard # any ConfigMap with this label becomes a dashboard
+      searchNamespace: ALL
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      uid: loki
+      url: http://loki-gateway.monitoring.svc
+      jsonData:
+        derivedFields:
+          - name: trace
+            matcherRegex: '"trace_id":"(\w+)"'
+            datasourceUid: tempo
+            url: "${__value.raw}"
+    - name: Tempo
+      type: tempo
+      uid: tempo
+      url: http://tempo.monitoring.svc:3200
+      jsonData:
+        tracesToLogsV2:
+          datasourceUid: loki
+
+alertmanager:
+  alertmanagerSpec:
+    secrets: [alertmanager-slack] # mounted at /etc/alertmanager/secrets/alertmanager-slack/
+  config:
+    route:
+      receiver: slack
+      group_by: [alertname, namespace]
+      group_wait: 30s
+      repeat_interval: 4h
+      routes:
+        - receiver: "null"
+          matchers: [alertname = "Watchdog"]
+    receivers:
+      - name: "null"
+      - name: slack
+        slack_configs:
+          - api_url_file: /etc/alertmanager/secrets/alertmanager-slack/url
+            channel: "#alerts"
+            send_resolved: true
+            title: '{{ .Status | toUpper }}: {{ .CommonLabels.alertname }}'
+            text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'

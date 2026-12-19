@@ -1,0 +1,14 @@
+# Creates Route 53 records for Ingress hostnames. Only works if you set
+# domain_name in food-delivery-infra. Delete this add-on if you have no domain.
+provider:
+  name: aws
+env:
+  - name: AWS_DEFAULT_REGION
+    value: eu-west-2
+domainFilters:
+  - food.example.com # REPLACE with your domain
+policy: upsert-only # never deletes records it didn't create
+txtOwnerId: food-dev
+serviceAccount:
+  create: true
+  name: external-dns

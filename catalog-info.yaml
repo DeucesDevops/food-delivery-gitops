@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: food-delivery-gitops
+  description: Everything ArgoCD deploys to the food delivery clusters
+  annotations:
+    github.com/project-slug: DeucesDevops/food-delivery-gitops
+spec:
+  type: library
+  lifecycle: experimental
+  owner: platform-team
+  system: food-delivery

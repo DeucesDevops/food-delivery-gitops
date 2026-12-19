@@ -1,0 +1,8 @@
+# From food-delivery-infra outputs: cluster_name, vpc_id
+clusterName: food-dev
+region: eu-west-2
+vpcId: vpc-REPLACE_ME
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller # matches the Pod Identity association in Terraform
+replicaCount: 2

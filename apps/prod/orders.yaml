@@ -1,0 +1,22 @@
+name: orders
+image:
+  repository: REPLACE_SHARED_ACCOUNT_ID.dkr.ecr.eu-west-2.amazonaws.com/food-delivery/orders
+  tag: "REPLACE_WITH_FIRST_SHA"
+port: 3003
+autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8 }
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { memory: 384Mi }
+env:
+  RESTAURANTS_URL: http://restaurants:3002
+  PAYMENTS_URL: http://payments:3004
+externalSecret:
+  enabled: true
+  sources:
+    - { prefix: db_, key: "REPLACE_ME" } # the RDS-managed secret name, e.g. rds!db-1234abcd (from db_master_secret_arn)
+    - { prefix: mq_, key: food/rabbitmq }
+  template:
+    DATABASE_URL: 'postgresql://{{ .db_username }}:{{ .db_password | urlquery }}@REPLACE_DB_ENDPOINT:5432/orders'
+    RABBITMQ_URL: 'amqp://{{ .mq_username }}:{{ .mq_password | urlquery }}@rabbitmq:5672/'
+networkPolicy:
+  allowFrom: [gateway]

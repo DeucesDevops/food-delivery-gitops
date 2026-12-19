@@ -1,0 +1,13 @@
+# From food-delivery-infra outputs: cluster_name, karpenter_queue_name
+settings:
+  clusterName: food-dev
+  interruptionQueue: REPLACE_ME # karpenter_queue_name
+serviceAccount:
+  name: karpenter # matches the Pod Identity association created by the Karpenter module
+controller:
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 512Mi }
+# Karpenter must not run on nodes it manages.
+nodeSelector:
+  role: system

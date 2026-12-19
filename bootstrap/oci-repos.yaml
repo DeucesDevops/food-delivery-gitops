@@ -1,0 +1,14 @@
+# Tells ArgoCD that public.ecr.aws/karpenter is an OCI Helm registry.
+# Public, so no credentials. Apply with bootstrap/dev.yaml.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-karpenter-oci
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  type: helm
+  name: karpenter
+  url: public.ecr.aws/karpenter
+  enableOCI: "true"

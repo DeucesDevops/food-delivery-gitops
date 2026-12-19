@@ -1,0 +1,11 @@
+name: riders
+image:
+  repository: REPLACE_SHARED_ACCOUNT_ID.dkr.ecr.eu-west-2.amazonaws.com/food-delivery/riders
+  tag: "REPLACE_WITH_FIRST_SHA"
+port: 3005
+externalSecret:
+  enabled: true
+  sources:
+    - { prefix: mq_, key: food/rabbitmq }
+  template:
+    RABBITMQ_URL: 'amqp://{{ .mq_username }}:{{ .mq_password | urlquery }}@rabbitmq:5672/'

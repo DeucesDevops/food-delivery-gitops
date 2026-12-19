@@ -1,0 +1,34 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    policies.kyverno.io/description: Images must use a fixed tag, never latest or no tag.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-tag
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [food, backstage]
+      validate:
+        message: "Every image needs a tag."
+        pattern:
+          spec:
+            containers:
+              - image: "*:*"
+    - name: no-latest
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [food, backstage]
+      validate:
+        message: "The latest tag is not allowed; use the commit SHA."
+        pattern:
+          spec:
+            containers:
+              - image: "!*:latest"

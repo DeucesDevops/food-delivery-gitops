@@ -1,0 +1,7 @@
+name: payments
+image:
+  repository: REPLACE_SHARED_ACCOUNT_ID.dkr.ecr.eu-west-2.amazonaws.com/food-delivery/payments
+  tag: "REPLACE_WITH_FIRST_SHA"
+port: 3004
+networkPolicy:
+  allowFrom: [orders]

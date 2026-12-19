@@ -1,0 +1,36 @@
+# The only thing you apply by hand (after installing ArgoCD):
+#   kubectl apply -n argocd -f bootstrap/dev.yaml
+# From then on, everything in this repo is deployed by ArgoCD from Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DeucesDevops/food-delivery-gitops.git
+    targetRevision: main
+    path: platform-apps # one Application per cluster add-on
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: services
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DeucesDevops/food-delivery-gitops.git
+    targetRevision: main
+    path: applicationsets/dev # one Application per file in apps/dev/
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

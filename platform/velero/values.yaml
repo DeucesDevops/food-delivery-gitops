@@ -1,0 +1,31 @@
+# Backups of cluster resources and volumes (week 10).
+# From food-delivery-infra output: velero_bucket. Credentials come from Pod Identity.
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.12.0 # check for the newest release
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+credentials:
+  useSecret: false
+serviceAccount:
+  server:
+    name: velero
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: REPLACE_ME # velero_bucket output
+      config:
+        region: eu-west-2
+  volumeSnapshotLocation:
+    - name: default
+      provider: aws
+      config:
+        region: eu-west-2
+schedules:
+  daily:
+    schedule: "0 3 * * *"
+    template:
+      ttl: 168h # keep 7 days
+      includedNamespaces: [food, monitoring, backstage]

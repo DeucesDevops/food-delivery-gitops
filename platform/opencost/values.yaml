@@ -1,0 +1,10 @@
+# Cost per namespace and workload (week 9). Reads usage from Prometheus.
+opencost:
+  prometheus:
+    internal:
+      enabled: true
+      serviceName: kube-prometheus-stack-prometheus
+      namespaceName: monitoring
+      port: 9090
+  ui:
+    enabled: true

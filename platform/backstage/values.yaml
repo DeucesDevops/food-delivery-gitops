@@ -1,0 +1,31 @@
+# Project 3. The image is built from developer-cloud-platform/backstage.
+backstage:
+  image:
+    registry: REPLACE_ME.dkr.ecr.eu-west-2.amazonaws.com # shared account registry
+    repository: backstage
+    tag: REPLACE_ME # git SHA
+  extraEnvVarsSecrets: [backstage-secrets]
+  args: ["--config", "app-config.yaml", "--config", "app-config.production.yaml"]
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+ingress:
+  enabled: true
+  className: alb
+  host: backstage.food.example.com # REPLACE
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/group.name: food
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/certificate-arn: REPLACE_ME
+postgresql:
+  enabled: false # uses the RDS instance; connection details in backstage-secrets
+serviceAccount:
+  create: true
+  name: backstage

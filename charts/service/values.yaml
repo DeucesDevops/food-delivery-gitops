@@ -1,0 +1,42 @@
+# Defaults for every service. apps/<env>/<service>.yaml overrides what it needs.
+name: ""                     # required: gateway, orders, ...
+image:
+  repository: ""             # required: <registry>/food-delivery/<name>
+  tag: ""                    # required: the git SHA (set by CI)
+  pullPolicy: IfNotPresent
+port: 8080
+replicas: 1
+
+env: {}                      # plain environment variables
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }
+
+probes:
+  path: /health
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPU: 70
+
+ingress:
+  enabled: false             # only the gateway is public
+  host: ""
+  certificateArn: ""
+
+metrics:
+  enabled: true              # a ServiceMonitor for Prometheus to scrape /metrics
+  path: /metrics
+
+# Secrets from AWS Secrets Manager, turned into environment variables.
+externalSecret:
+  enabled: false
+  sources: []                # - { prefix: db_, key: "rds!db-..." }
+  template: {}               # ENV_NAME: 'a {{ .db_username }} template'
+
+networkPolicy:
+  allowFrom: []              # names of services that may call this one
+  allowFromVpc: false        # true for the gateway: the load balancer reaches pods by IP
+  vpcCidr: ""

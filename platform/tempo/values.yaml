@@ -1,0 +1,13 @@
+# Receives traces over OTLP. Services send to tempo.monitoring.svc:4317 (gRPC) or :4318 (HTTP).
+tempo:
+  retention: 72h
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+persistence:
+  enabled: true
+  size: 10Gi

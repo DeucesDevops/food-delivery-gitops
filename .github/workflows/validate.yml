@@ -1,0 +1,22 @@
+# Catch broken YAML and chart errors before ArgoCD sees them.
+name: validate
+
+on:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Render every service with the shared chart
+        run: |
+          for f in apps/*/*.yaml; do
+            echo "--- $f"
+            helm template test charts/service -f "$f" > /dev/null
+          done
+      - name: Lint YAML
+        run: |
+          pipx run yamllint -d '{extends: relaxed, rules: {line-length: disable}}' \
+            bootstrap applicationsets platform-apps platform namespaces apps

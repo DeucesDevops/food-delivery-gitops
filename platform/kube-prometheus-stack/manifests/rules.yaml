@@ -1,0 +1,52 @@
+# Alerts for the food delivery services (week 7).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: food-services
+spec:
+  groups:
+    - name: food-services
+      rules:
+        - alert: HighErrorRate
+          expr: |
+            sum by (job) (rate(http_request_duration_seconds_count{namespace="food", status=~"5.."}[5m]))
+              /
+            sum by (job) (rate(http_request_duration_seconds_count{namespace="food"}[5m])) > 0.05
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.job }}: over 5% of requests are failing"
+        - alert: SlowRequests
+          expr: |
+            histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket{namespace="food"}[5m]))) > 0.8
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.job }}: p95 latency over 800 ms"
+        - alert: PodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="food"}[15m]) > 3
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.pod }} restarted more than 3 times in 15 minutes"
+        - alert: OrdersFailing
+          expr: sum(rate(orders_created_total{outcome="created"}[10m])) == 0 and sum(rate(http_request_duration_seconds_count{job="gateway", route="/api/*"}[10m])) > 0
+          for: 10m
+          labels: { severity: critical }
+          annotations:
+            summary: "Requests reach the gateway but no orders are being created"
+
+    # SLO: 99% of order attempts succeed over 30 days (an error budget of 1%).
+    - name: orders-slo
+      rules:
+        - record: slo:orders_error_ratio:rate1h
+          expr: |
+            sum(rate(orders_created_total{outcome!="created"}[1h]))
+              /
+            clamp_min(sum(rate(orders_created_total[1h])), 1e-9)
+        - alert: OrdersErrorBudgetBurningFast
+          # Burning the 30-day budget 14x faster than allowed: it would be gone in ~2 days.
+          expr: slo:orders_error_ratio:rate1h > (14 * 0.01)
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Orders SLO: error budget burning fast"

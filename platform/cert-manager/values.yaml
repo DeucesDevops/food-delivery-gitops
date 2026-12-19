@@ -1,0 +1,4 @@
+# Public HTTPS is ACM on the load balancer. cert-manager is for TLS inside the
+# cluster (e.g. webhooks) if you need it later.
+crds:
+  enabled: true

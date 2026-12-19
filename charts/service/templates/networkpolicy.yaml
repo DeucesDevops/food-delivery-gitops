@@ -1,0 +1,30 @@
+# Who may call this service. Everything else is blocked by the namespace's default-deny.
+{{- if or .Values.networkPolicy.allowFrom .Values.networkPolicy.allowFromVpc }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Values.name }}
+  labels: {{- include "service.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "service.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    {{- if .Values.networkPolicy.allowFrom }}
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: {{- toYaml .Values.networkPolicy.allowFrom | nindent 18 }}
+      ports:
+        - port: {{ .Values.port }}
+    {{- end }}
+    {{- if .Values.networkPolicy.allowFromVpc }}
+    - from:
+        - ipBlock:
+            cidr: {{ required "networkPolicy.vpcCidr is required with allowFromVpc" .Values.networkPolicy.vpcCidr }}
+      ports:
+        - port: {{ .Values.port }}
+    {{- end }}
+{{- end }}

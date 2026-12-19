@@ -1,0 +1,33 @@
+# Promote a service from dev to prod: copies the image tag from apps/dev/<service>.yaml
+# to apps/prod/<service>.yaml and opens a pull request. Merging it deploys to prod.
+name: promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        type: choice
+        options: [gateway, orders, restaurants, riders, payments]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: |
+          TAG=$(yq '.image.tag' apps/dev/${{ inputs.service }}.yaml)
+          yq -i ".image.tag = \"$TAG\"" apps/prod/${{ inputs.service }}.yaml
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: promote/${{ inputs.service }}-${{ steps.tag.outputs.tag }}
+          title: "Promote ${{ inputs.service }} to prod (${{ steps.tag.outputs.tag }})"
+          commit-message: "promote: ${{ inputs.service }} ${{ steps.tag.outputs.tag }} to prod"
+          body: |
+            Copies the image tag that is running in dev to prod.
+            Check dev's dashboards before merging.
