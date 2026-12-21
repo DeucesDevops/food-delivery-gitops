@@ -1,0 +1,6 @@
+# Crossplane runs on the system nodes; it's light.
+resourcesCrossplane:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 512Mi }
+metrics:
+  enabled: true # scraped by kube-prometheus-stack

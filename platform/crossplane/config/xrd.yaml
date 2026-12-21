@@ -1,0 +1,53 @@
+# The platform's database API. A team asks for a PostgresDatabase in its own
+# namespace and gets an RDS instance, its subnet group and security group, and
+# a Secret with the connection details. They never see the AWS details.
+#
+# Uses the v1 XRD with a namespaced claim, which Crossplane 2 still supports.
+# Crossplane 2's own style (namespaced XRs, apiextensions.crossplane.io/v2) is
+# a good follow-up once this works.
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xpostgresdatabases.platform.devops.lab
+spec:
+  group: platform.devops.lab
+  names:
+    kind: XPostgresDatabase
+    plural: xpostgresdatabases
+  claimNames:
+    kind: PostgresDatabase
+    plural: postgresdatabases
+  connectionSecretKeys: [host, port, username, password]
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                parameters:
+                  type: object
+                  properties:
+                    size:
+                      type: string
+                      description: small (dev), medium or large.
+                      enum: [small, medium, large]
+                      default: small
+                    storageGB:
+                      type: integer
+                      minimum: 20
+                      maximum: 200
+                      default: 20
+                    databaseName:
+                      type: string
+                      pattern: "^[a-z][a-z0-9_]{0,62}$"
+                  required: [databaseName]
+              required: [parameters]
+      additionalPrinterColumns:
+        - name: Size
+          type: string
+          jsonPath: .spec.parameters.size

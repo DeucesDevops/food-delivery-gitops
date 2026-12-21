@@ -1,0 +1,32 @@
+# Crossplane itself. Its AWS providers, the database API and the Composition
+# are in crossplane-config (the next wave).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: crossplane
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  sources:
+    - repoURL: https://charts.crossplane.io/stable
+      chart: crossplane
+      # A range picks the newest matching release. Once it works, pin the exact version you got.
+      targetRevision: ">=2.0.0"
+      helm:
+        releaseName: crossplane
+        valueFiles:
+          - $values/platform/crossplane/values.yaml
+    - repoURL: https://github.com/DeucesDevops/food-delivery-gitops.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: crossplane-system
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry:
+      limit: 5
+      backoff: { duration: 10s, factor: 2, maxDuration: 3m }

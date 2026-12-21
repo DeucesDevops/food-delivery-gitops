@@ -1,0 +1,25 @@
+# Providers, the PostgresDatabase API and its Composition. Needs Crossplane's
+# CRDs first, and the providers install their own CRDs a minute later, so it
+# skips the dry run for missing kinds and keeps retrying.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: crossplane-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DeucesDevops/food-delivery-gitops.git
+    targetRevision: main
+    path: platform/crossplane/config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: crossplane-system
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [SkipDryRunOnMissingResource=true, ServerSideApply=true]
+    retry:
+      limit: 10
+      backoff: { duration: 15s, factor: 2, maxDuration: 5m }

@@ -1,0 +1,56 @@
+# Each provider runs with a fixed service account name, so the Pod Identity
+# associations in food-delivery-infra (crossplane_identity) can match it.
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: provider-aws-rds
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: provider-aws-rds
+---
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: provider-aws-ec2
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: provider-aws-ec2
+---
+# Only the two provider families needed, not the whole of AWS (which would add
+# about 1,000 CRDs). Check marketplace.upbound.io for the newest versions and pin them.
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-rds
+spec:
+  package: xpkg.upbound.io/upbound/provider-aws-rds:v1
+  runtimeConfigRef:
+    name: provider-aws-rds
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-ec2
+spec:
+  package: xpkg.upbound.io/upbound/provider-aws-ec2:v1
+  runtimeConfigRef:
+    name: provider-aws-ec2
+---
+# Lets Compositions use patches and transforms (Pipeline mode).
+apiVersion: pkg.crossplane.io/v1beta1
+kind: Function
+metadata:
+  name: function-patch-and-transform
+spec:
+  package: xpkg.upbound.io/crossplane-contrib/function-patch-and-transform:v0
+---
+# The providers sign in to AWS with EKS Pod Identity: no keys.
+apiVersion: aws.upbound.io/v1beta1
+kind: ProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: PodIdentity
