@@ -72,3 +72,26 @@ ArgoCD installed (shown on the Application page) so upgrades only happen when yo
 | 8 | `platform/loki`, `platform/alloy`, `platform/tempo` |
 | 9 | `platform/opencost`, `platform/karpenter` (spot, consolidation) |
 | 10 | `platform/velero` |
+
+## Project 3, week 6: Crossplane
+
+Terraform built the platform; Crossplane lets teams ask the platform for a database with a
+Kubernetes object, so the same GitOps flow that deploys their app creates their database.
+
+| File | What it is |
+| --- | --- |
+| `platform-apps/crossplane.yaml` | Installs Crossplane (wave 1) |
+| `platform-apps/crossplane-config.yaml` | Syncs `platform/crossplane/config` (wave 2) |
+| `config/providers.yaml` | AWS RDS and EC2 providers with Pod Identity, and the patch-and-transform function |
+| `config/xrd.yaml` | The API: `PostgresDatabase` with `size`, `storageGB`, `databaseName` |
+| `config/composition.yaml` | What it becomes in AWS: subnet group, security group, RDS instance, connection Secret |
+| `examples/orders-db.yaml` | A team's request, to apply by hand |
+
+Steps:
+1. Merge the Crossplane PR in `food-delivery-infra` first and apply it (the Pod Identity role).
+2. Put `vpc_id`, `private_subnet_ids` and `vpc_cidr` from its outputs into `config/composition.yaml`.
+3. Merge this. Check: `kubectl get providers` shows both HEALTHY, and `kubectl get xrd` shows ESTABLISHED.
+4. Apply the example, watch it become READY (about 10 minutes), read the Secret, then delete it.
+5. Compare with the Backstage "add a database" template from week 5: the template opened a
+   Terraform pull request; this is a Kubernetes object reconciled forever. Note which you'd offer
+   a client, and why.

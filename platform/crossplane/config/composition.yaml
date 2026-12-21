@@ -1,0 +1,131 @@
+# How a PostgresDatabase becomes AWS resources. Fill in the three values marked
+# FILL ME from `terraform output` in food-delivery-infra/envs/dev.
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: postgres-aws
+  labels:
+    provider: aws
+spec:
+  compositeTypeRef:
+    apiVersion: platform.devops.lab/v1alpha1
+    kind: XPostgresDatabase
+  # The connection Secret for the XR; the claim's copy goes to the team's namespace.
+  writeConnectionSecretsToNamespace: crossplane-system
+  mode: Pipeline
+  pipeline:
+    - step: patch-and-transform
+      functionRef:
+        name: function-patch-and-transform
+      input:
+        apiVersion: pt.fn.crossplane.io/v1beta1
+        kind: Resources
+        resources:
+          - name: subnet-group
+            base:
+              apiVersion: rds.aws.upbound.io/v1beta1
+              kind: SubnetGroup
+              spec:
+                forProvider:
+                  region: eu-west-2
+                  description: Created by Crossplane
+                  subnetIds: # FILL ME: private_subnet_ids
+                    - subnet-aaaaaaaaaaaaaaaaa
+                    - subnet-bbbbbbbbbbbbbbbbb
+
+          - name: security-group
+            base:
+              apiVersion: ec2.aws.upbound.io/v1beta1
+              kind: SecurityGroup
+              spec:
+                forProvider:
+                  region: eu-west-2
+                  description: Postgres, reachable from inside the VPC only
+                  vpcId: vpc-xxxxxxxxxxxxxxxxx # FILL ME: vpc_id
+
+          - name: ingress-from-vpc
+            base:
+              apiVersion: ec2.aws.upbound.io/v1beta1
+              kind: SecurityGroupIngressRule
+              spec:
+                forProvider:
+                  region: eu-west-2
+                  ipProtocol: tcp
+                  fromPort: 5432
+                  toPort: 5432
+                  cidrIpv4: 10.0.0.0/16 # FILL ME: vpc_cidr
+                  securityGroupIdSelector:
+                    matchControllerRef: true
+
+          - name: instance
+            base:
+              apiVersion: rds.aws.upbound.io/v1beta3
+              kind: Instance
+              spec:
+                forProvider:
+                  region: eu-west-2
+                  engine: postgres
+                  engineVersion: "16"
+                  instanceClass: db.t4g.micro
+                  allocatedStorage: 20
+                  storageEncrypted: true
+                  publiclyAccessible: false
+                  skipFinalSnapshot: true # lab only; false for real data
+                  backupRetentionPeriod: 7
+                  username: app
+                  autoGeneratePassword: true
+                  passwordSecretRef:
+                    namespace: crossplane-system
+                    key: password
+                    name: "" # patched below
+                  dbSubnetGroupNameSelector:
+                    matchControllerRef: true
+                  vpcSecurityGroupIdSelector:
+                    matchControllerRef: true
+                writeConnectionSecretToRef:
+                  namespace: crossplane-system
+                  name: "" # patched below
+            patches:
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.parameters.databaseName
+                toFieldPath: spec.forProvider.dbName
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.parameters.storageGB
+                toFieldPath: spec.forProvider.allocatedStorage
+              - type: FromCompositeFieldPath
+                fromFieldPath: spec.parameters.size
+                toFieldPath: spec.forProvider.instanceClass
+                transforms:
+                  - type: map
+                    map:
+                      small: db.t4g.micro
+                      medium: db.t4g.medium
+                      large: db.m7g.large
+              - type: FromCompositeFieldPath
+                fromFieldPath: metadata.uid
+                toFieldPath: spec.forProvider.passwordSecretRef.name
+                transforms:
+                  - type: string
+                    string: { type: Format, fmt: "%s-password" }
+              - type: FromCompositeFieldPath
+                fromFieldPath: metadata.uid
+                toFieldPath: spec.writeConnectionSecretToRef.name
+                transforms:
+                  - type: string
+                    string: { type: Format, fmt: "%s-rds" }
+            # Key names in the provider's Secret. If one comes out empty, look at
+            # the Secret (kubectl -n crossplane-system get secret <uid>-rds -o yaml)
+            # and adjust.
+            connectionDetails:
+              - name: host
+                type: FromConnectionSecretKey
+                fromConnectionSecretKey: address
+              - name: port
+                type: FromConnectionSecretKey
+                fromConnectionSecretKey: port
+              - name: username
+                type: FromConnectionSecretKey
+                fromConnectionSecretKey: username
+              - name: password
+                type: FromConnectionSecretKey
+                fromConnectionSecretKey: attribute.password

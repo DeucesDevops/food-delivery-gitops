@@ -1,0 +1,19 @@
+# What a team writes to get a database. Not synced by Argo CD: apply it by hand
+# to test, then delete it (it creates a real RDS instance, about £12 a month).
+#   kubectl apply -f platform/crossplane/examples/orders-db.yaml
+#   kubectl -n food-delivery get postgresdatabase orders-db -w
+#   kubectl -n food-delivery get secret orders-db-conn -o yaml
+#   kubectl delete -f platform/crossplane/examples/orders-db.yaml
+apiVersion: platform.devops.lab/v1alpha1
+kind: PostgresDatabase
+metadata:
+  name: orders-db
+  namespace: food-delivery
+spec:
+  parameters:
+    size: small
+    databaseName: orders
+  compositionRef:
+    name: postgres-aws
+  writeConnectionSecretToRef:
+    name: orders-db-conn
